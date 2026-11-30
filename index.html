@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>IBI File Re-Namer v5.97</title>
+    <title>IBI File Re-Namer v5.98</title>
     <script src="ibi-share.js" defer data-slot=".top-bar > div"></script>
     <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website">
@@ -1416,7 +1416,7 @@
 
     <!-- ============== FOOTER ============== -->
     <footer class="footer">
-        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v5.97</strong>
+        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v5.98</strong>
     </footer>
 
     <!-- ============== GEMINI + GDRIVE SETTINGS MODAL ============== -->
@@ -4106,6 +4106,15 @@ async function processFile(file) {
             ? null
             : extractOrderIdentity(text, pageTexts, state.isMultiOrder);
         // Hash the ORIGINAL bytes (cloneBuffer — pdf.js has consumed arrayBuffer by now).
+        state.msKind = '';
+        if (detectedPlatform === 'MyStore.in' && detectedType !== 'manifest' && !state.isMultiOrder) {
+            const msDoc = { product: detectedProduct, qty: detectedQty };
+            const facts = myStoreFacts(text, file.name);
+            myStoreApply(msDoc, state.order, facts, text);
+            detectedProduct = msDoc.product;      // '' on a picture label: the product is only in the picture
+            detectedQty = msDoc.qty;
+            state.msKind = facts.kind;
+        }
         state.fileHash = await computeFileHash(cloneBuffer.slice(0));
         state.ordinal = 1;
         state.ordinalState = 'idle';
@@ -4337,6 +4346,7 @@ const ORDER_NO_PATTERNS = [
     /\bpurchase\s+order\s+no\.?\s*[:\-]?\s*(\d{10,22})\b/i,           // Meesho tax invoice
     /\b(OD\d{15,25})\b/i,                                             // Flipkart / Shopsy
     /\b(\d{3}-\d{7}-\d{7})\b/,                                        // Amazon
+    /\b(OID\d{6,})\b/,                                                // MyStore.in (ONDC) - v5.98
     /\border\s+(?:no\.?|number|id)\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-\/]{5,30})\b/i,  // generic labelled
     /\binvoice\s+no\.?\s*[:\-]?\s*([A-Za-z0-9][\w\-\/]{4,30})\b/i     // last resort: invoice number
 ];
@@ -4436,6 +4446,88 @@ function ordinalWord(n) {
     }
 }
 
+// =================== MYSTORE.IN (ONDC) ===================
+/* v5.98. Mystore gives the Tax Invoice and the Shipping Label of one order as TWO separate
+   files, and books a different courier per order: Amazon Shipping prints the label as one
+   picture with no text (OID1553164), Delhivery prints it with text (OID1553443), both
+   30 Nov 2026. So each file is named by what it is ("... Invoice" / "... Label"), with its own
+   order identity (the label is "OID... Label"), so Drive never treats the pair as one order
+   saved twice. A picture label takes its product, quantity and date from its invoice. */
+function myStoreFacts(text, fileName) {
+    const t = String(text || ''), f = String(fileName || '');
+    const isInvoice = /tax\s*invoice/i.test(t) && /invoice\s*number\s*:?\s*MS-\d/i.test(t);
+    const out = { kind: isInvoice ? 'Invoice' : 'Label', oid: '', ms: '', product: '', qty: 0, pin: '',
+                  fileOid: (f.match(/\bOID\d{6,}\b/i) || [''])[0].toUpperCase(),
+                  fileMs:  (f.match(/\bMS-\d{4,}\b/i) || [''])[0].toUpperCase() };
+    out.oid = (t.match(/\bOID\d{6,}\b/) || [''])[0];
+    out.ms  = (t.match(/\bMS-\d{4,}\b/) || [''])[0];
+    let m;
+    if (isInvoice) {
+        m = t.match(/Name\s+Rate\s+Amount\s+([\s\S]{3,250}?)\s+HSN\s*:/i);
+        if (m) out.product = m[1];
+        m = t.match(/SKU\s*:\s*\S+\s+₹\s*[\d,.]+\s+(\d{1,3})\s+₹/);
+        if (m) out.qty = parseInt(m[1], 10);
+        m = t.match(/SHIPPED\s+TO[\s\S]{0,400}?\b(\d{6})\b/i);
+        if (m) out.pin = m[1];
+    } else {
+        m = t.match(/Name\s*:\s*([\s\S]{3,250}?)\s+-\s*QTY\s*:\s*(\d{1,3})/i);      // Delhivery label
+        if (m) { out.product = m[1]; out.qty = parseInt(m[2], 10); }
+        m = t.match(/PIN\s*:\s*(\d{6})\b/i);
+        if (m) out.pin = m[1];
+    }
+    out.product = out.product.replace(/\s+/g, ' ').trim();
+    return out;
+}
+
+/** Applies what a Mystore file says to its doc + order identity (both changed in place). */
+function myStoreApply(doc, order, facts, fullText) {
+    doc.suffix = facts.kind;
+    doc.product = facts.product ? shortenProductName(facts.product, facts.product) : '';
+    if (facts.qty) doc.qty = facts.qty;
+    if (order) order.orderNo = facts.oid ? (facts.kind === 'Label' ? facts.oid + ' Label' : facts.oid) : '';
+}
+
+/** Batch: a Mystore label that has no product (a picture label) borrows it from its invoice.
+    Matched by the label's own OID, then the label file's name (MS-/OID), then - only when the
+    batch holds exactly one such label and one such invoice - by being the only pair. */
+function myStorePairBatch(items) {
+    const ms = items.filter(it => it.status === 'ready' && it.ms);
+    const invs = ms.filter(it => it.ms.kind === 'Invoice');
+    const labels = ms.filter(it => it.ms.kind === 'Label');
+    const taken = new Set();
+    const link = (label, inv, how) => {
+        taken.add(inv);
+        label.ms.pairedWith = inv;
+        if (!label.ms.product) {
+            label.doc.product = inv.doc.product;
+            label.doc.qty = inv.doc.qty;
+        }
+        label.doc.invoiceDate = inv.doc.invoiceDate;     // a label prints no invoice date
+        if (label.order && inv.ms.oid) label.order.orderNo = inv.ms.oid + ' Label';
+        label.base = baseNameFrom(label.doc);
+        label.outName = nameWithOrdinal(label.base, label.doc.docType, 1);
+        if (how) label.note = how;
+    };
+    labels.forEach(l => {
+        const inv = invs.find(i => !taken.has(i) && ((l.ms.oid && i.ms.oid === l.ms.oid) || (l.ms.ms && i.ms.ms === l.ms.ms)));
+        if (inv) link(l, inv, '');
+    });
+    labels.filter(l => !l.ms.pairedWith).forEach(l => {
+        if (l.ms.oid || l.ms.ms) return;                 // prints another order's numbers
+        const byName = invs.filter(i => !taken.has(i) &&
+            ((l.ms.fileOid && l.ms.fileOid === i.ms.oid) || (l.ms.fileMs && l.ms.fileMs === i.ms.ms)));
+        if (byName.length === 1) link(l, byName[0], '🔗 Picture label: product taken from invoice ' + escapeHtml(byName[0].ms.ms || byName[0].ms.oid) + ' (named in the file name).');
+    });
+    const openL = labels.filter(l => !l.ms.pairedWith && !l.ms.oid && !l.ms.ms);
+    const openI = invs.filter(i => !taken.has(i));
+    if (openL.length === 1 && openI.length === 1) {
+        link(openL[0], openI[0], '🔗 Picture label: product taken from invoice ' + escapeHtml(openI[0].ms.ms || openI[0].ms.oid) + ' (the only Mystore pair here) - check it.');
+    }
+    labels.filter(l => !l.ms.pairedWith && !l.ms.product).forEach(l => {
+        l.note = '⚠ Mystore picture label: the product is only in the picture. Add its tax invoice to this batch, or type the product name.';
+    });
+}
+
 // =================== FILENAME BUILD ===================
 function sanitizeFileName(name) {
     // Remove characters that are invalid in filenames on Windows/Mac/Linux
@@ -4482,7 +4574,8 @@ function baseNameFrom(d) {
         // token is dropped: "Meesho Coir Brush 2 Qty 14 Aug 2026 D 14 Aug".
         // Ordering 2+ packs still shows its count: "… 2 Qty 2 Qty …".
         const qtyToken = (qty === 1 && /\b\d+\s*Qty(?:\s*Pack)?\b/i.test(prod)) ? '' : ' ' + qty + ' Qty';
-        name = plat + ' ' + prod + qtyToken + ' ' + invDateLong + ' D ' + pickShort;
+        name = plat + ' ' + prod + qtyToken + ' ' + invDateLong + ' D ' + pickShort +
+               (d.suffix ? ' ' + d.suffix : '');      // v5.98 MyStore.in: "Invoice" / "Label"
     }
 
     return sanitizeFileName(name);
@@ -4498,7 +4591,8 @@ function formDoc() {
         qty:          quantity.value,
         orders:       orderCount.value,
         invoiceDate:  invoiceDate.value,
-        pickupDate:   pickupDate.value
+        pickupDate:   pickupDate.value,
+        suffix:       (platform.value === 'MyStore.in' && state.msKind) || ''
     };
 }
 
@@ -4854,6 +4948,10 @@ async function analyzeFile(file, index) {
             pickupDate:   pickup
         };
         item.order    = (docType === 'manifest') ? null : extractOrderIdentity(fullText, pageTexts, isMulti);
+        if (item.doc.platform === 'MyStore.in' && docType !== 'manifest' && !isMulti) {
+            item.ms = myStoreFacts(fullText, file.name);
+            myStoreApply(item.doc, item.order, item.ms, fullText);
+        }
         item.fileHash = await computeFileHash(clone.slice(0));
         item.base     = baseNameFrom(item.doc);
         item.outName  = nameWithOrdinal(item.base, docType, 1);
@@ -5122,6 +5220,8 @@ async function startBatchWithItems(items) {
 
 /** Shared tail: de-duplicate, ask Drive for numbers, then hand the queue to the user. */
 async function finishBatch() {
+    myStorePairBatch(batch.items);     // v5.98: a Mystore picture label borrows its invoice's product
+
     // The same order twice in one go — keep the first, skip the rest.
     const seen = new Set();
     for (const it of batch.items) {
