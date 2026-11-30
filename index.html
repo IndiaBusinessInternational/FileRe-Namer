@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>IBI File Re-Namer v5.96</title>
+    <title>IBI File Re-Namer v5.97</title>
     <script src="ibi-share.js" defer data-slot=".top-bar > div"></script>
     <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website">
@@ -1416,7 +1416,7 @@
 
     <!-- ============== FOOTER ============== -->
     <footer class="footer">
-        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v5.96</strong>
+        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v5.97</strong>
     </footer>
 
     <!-- ============== GEMINI + GDRIVE SETTINGS MODAL ============== -->
@@ -2929,6 +2929,12 @@ function detectPlatform(text, filename) {
     scores.ShopClues += count('shopclues', 5) * 120;
     /* v5.95: JioMart prints its own name, a JM order id and a UEO898 invoice series. */
     scores['MyStore.in'] += count('my\\s*store', 5) * 120;
+    /* v5.97: the real Mystore invoice (30 Nov 2026) has "Mystore" only in its logo PICTURE, so its
+       text is recognised by Mystore's own numbers and operator; the label by Mystore's footer note. */
+    scores['MyStore.in'] += count('order\\s*(?:number|id)\\s*:?\\s*oid\\d{6,}', 3) * 120;
+    scores['MyStore.in'] += count('invoice\\s*number\\s*:?\\s*ms-\\d{4,}', 3) * 120;
+    scores['MyStore.in'] += count('hippo\\s+innovations', 2) * 150;
+    scores['MyStore.in'] += count('please\\s+record\\s+the\\s+unboxing\\s+video', 2) * 150;
     scores.IndiaMart += count('india\\s*mart', 5) * 120;
     scores.JioMart   += count('jiomart', 5) * 120;
     scores.JioMart   += count('\\bjm[0-9a-f]{16,}\\b') * 100;
