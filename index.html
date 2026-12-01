@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>IBI File Re-Namer v5.99</title>
+    <title>IBI File Re-Namer v6.0</title>
     <script src="ibi-share.js" defer data-slot=".top-bar > div"></script>
     <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website">
@@ -1197,7 +1197,7 @@
     <header class="top-bar">
         <!-- The version badge IS the way in to Settings: tap it, enter the CEO PIN.
              Nothing on screen advertises that, which is the point. -->
-        <span class="version-tag" id="versionTag" role="button" tabindex="0" title="v5.99">v5.99</span>
+        <span class="version-tag" id="versionTag" role="button" tabindex="0" title="v6.0">v6.0</span>
         <div style="display:flex;align-items:center;gap:0;">
             <!-- Hidden until the CEO PIN is entered. Kept in the DOM (not removed) so the
                  existing settings code, and the two places that open Settings themselves,
@@ -1416,7 +1416,7 @@
 
     <!-- ============== FOOTER ============== -->
     <footer class="footer">
-        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v5.99</strong>
+        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v6.0</strong>
     </footer>
 
     <!-- ============== GEMINI + GDRIVE SETTINGS MODAL ============== -->
@@ -1438,7 +1438,7 @@
                 <label for="aiProviderSelect">AI Provider</label>
                 <select id="aiProviderSelect">
                     <option value="gemini">Google Gemini</option>
-                    <option value="openrouter">OpenRouter (Qwen)</option>
+                    <option value="openrouter">OpenRouter (Qwen, Claude, GPT and others)</option>
                     <option value="openai">OpenAI (GPT-4o)</option>
                     <option value="claude">Anthropic Claude</option>
                     <option value="deepseek">DeepSeek</option>
@@ -1465,14 +1465,31 @@
                 </div>
             </div>
 
-            <!-- OpenRouter fields (v5.99) -->
+            <!-- OpenRouter fields (v5.99; model picker v6.0) -->
             <div id="openrouterFields" class="provider-fields" style="display:none;">
+                <div class="model-row form-field" style="margin-bottom:10px;">
+                    <label for="openrouterModelSelect">OpenRouter Model</label>
+                    <select id="openrouterModelSelect">
+                        <option value="qwen/qwen4-max">Qwen 4 Max — trial · ≈ Rs 170 per 1,000 pages · 3 s</option>
+                        <option value="qwen/qwen3.8-flash">Qwen 3.8 Flash — ≈ Rs 25 per 1,000 pages · 4 s</option>
+                        <option value="deepseek/deepseek-v4.1-flash">DeepSeek V4.1 Flash — cheapest · ≈ Rs 15 per 1,000 pages · 2 s</option>
+                        <option value="anthropic/claude-haiku-5.5">Claude Haiku 5.5 — ≈ Rs 30 per 1,000 pages · 3 s</option>
+                        <option value="anthropic/claude-sonnet-5.5">Claude Sonnet 5.5 — ≈ Rs 500 per 1,000 pages · 3-5 s</option>
+                        <option value="anthropic/claude-opus-5.5">Claude Opus 5.5 — ≈ Rs 1,050 per 1,000 pages · 5 s</option>
+                        <option value="openai/gpt-6-luna">GPT-6 Luna — ≈ Rs 26 per 1,000 pages · 4 s</option>
+                        <option value="openai/gpt-6.2-sol">GPT-6.2 Sol — ≈ Rs 90 per 1,000 pages · 4 s</option>
+                        <option value="google/gemini-3.8-flash">Gemini 3.8 Flash — paid via OpenRouter · ≈ Rs 750 per 1,000 pages · 14 s</option>
+                        <option value="x-ai/grok-4.7">Grok 4.7 — ≈ Rs 1,050 per 1,000 pages · 15 s</option>
+                        <option value="mistralai/mistral-large-4-0">Mistral Large 4 — ≈ Rs 420 per 1,000 pages · 20 s</option>
+                    </select>
+                    <p class="key-hint">Cost and time measured on 1 Dec 2026 (one label page). If the chosen model fails, Qwen 3.8 Flash reads the page instead. OpenRouter ▸ Activity shows the cost per model.</p>
+                </div>
                 <div class="form-field" style="margin-bottom:18px;">
                     <label for="openrouterKeyInput" style="font-size:14px;font-weight:500;">OpenRouter API Key</label>
                     <div class="api-key-row">
                         <input type="password" id="openrouterKeyInput" placeholder="sk-or-..." autocomplete="off" spellcheck="false">
                     </div>
-                    <p class="key-hint" id="openrouterModelsHint">Reads the page with <strong>Qwen</strong> through OpenRouter (vision); if the first model is busy, OpenRouter moves to the next one by itself. Key: <a href="https://openrouter.ai/settings/keys" target="_blank">openrouter.ai</a> (pay-as-you-go credit).</p>
+                    <p class="key-hint" id="openrouterModelsHint">One OpenRouter key works for every model above. Key: <a href="https://openrouter.ai/settings/keys" target="_blank">openrouter.ai</a> (pay-as-you-go credit).</p>
                 </div>
             </div>
 
@@ -1723,7 +1740,7 @@ const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxTI0mUjbZTxcmB
 // Each browser caches the last reply (engine + yes/no per key — no secrets) so it can
 // show state before the network answers.
 const AI_SHARED_STORE = 'ibi_ai_shared';
-const AI_PROVIDER_NAMES = { gemini: 'Google Gemini', openrouter: 'OpenRouter (Qwen)', openai: 'OpenAI', claude: 'Anthropic Claude', deepseek: 'DeepSeek', local: 'IBI Local AI' };
+const AI_PROVIDER_NAMES = { gemini: 'Google Gemini', openrouter: 'OpenRouter', openai: 'OpenAI', claude: 'Anthropic Claude', deepseek: 'DeepSeek', local: 'IBI Local AI' };
 
 function getSharedAi() {
     try {
@@ -1738,6 +1755,7 @@ function storeSharedAi(res) {
             localStorage.setItem(AI_SHARED_STORE, JSON.stringify({
                 provider: AI_PROVIDER_NAMES[res.provider] ? res.provider : '',
                 geminiModel: res.geminiModel || '', localUrl: res.localUrl || '',
+                openrouterModel: res.openrouterModel || '',
                 keys: res.keys || {}, proxy: !!res.proxy, updatedAt: res.updatedAt || '',
                 version: res.version ? String(res.version) : ''
             }));
@@ -1759,14 +1777,14 @@ function refreshSharedAiConfig(force) {
     if (!url) return Promise.resolve(getSharedAi());
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
-    const before = JSON.stringify([getAiProvider(), getGeminiModel(), hasAiKey()]);
+    const before = JSON.stringify([getAiProvider(), getGeminiModel(), getOpenRouterModel(), hasAiKey()]);
     sharedAiInFlight = fetch(url + (url.includes('?') ? '&' : '?') + 'action=aiConfig', { signal: ctrl ? ctrl.signal : undefined })
         .then(r => r.json())
         .then(res => {
             sharedAiCheckedAt = Date.now();
             if (!res || res.success !== true) return getSharedAi();
             storeSharedAi(res);
-            if (JSON.stringify([getAiProvider(), getGeminiModel(), hasAiKey()]) !== before) onAiEngineChanged();
+            if (JSON.stringify([getAiProvider(), getGeminiModel(), getOpenRouterModel(), hasAiKey()]) !== before) onAiEngineChanged();
             return getSharedAi();
         })
         .catch(() => getSharedAi())
@@ -1779,7 +1797,7 @@ function onAiEngineChanged() {
     const overlay = $('settingsOverlay');
     if (overlay && overlay.classList.contains('open')) {
         // Settings is open: never wipe what the CEO is typing or has just picked.
-        if (!aiSelectTouched) { $('aiProviderSelect').value = getAiProvider(); $('geminiModelSelect').value = getGeminiModel(); showProviderFields(getAiProvider()); }
+        if (!aiSelectTouched) { $('aiProviderSelect').value = getAiProvider(); $('geminiModelSelect').value = getGeminiModel(); $('openrouterModelSelect').value = getOpenRouterModel(); showProviderFields(getAiProvider()); }
         showKeyStates();
     } else {
         refreshSettingsUI();
@@ -1789,7 +1807,16 @@ function onAiEngineChanged() {
     }
 }
 
-function aiProviderName(p) { return AI_PROVIDER_NAMES[p || getAiProvider()] || 'AI'; }
+function aiProviderName(p) {
+    const prov = p || getAiProvider();
+    const name = AI_PROVIDER_NAMES[prov] || 'AI';
+    // v6.0 — OpenRouter: name the model too ("OpenRouter · Qwen 4 Max").
+    if (prov === 'openrouter') {
+        const opt = Array.from($('openrouterModelSelect').options).find(o => o.value === getOpenRouterModel());
+        if (opt) return name + ' · ' + opt.textContent.split(' — ')[0];
+    }
+    return name;
+}
 
 // Why an AI scan cannot run. Staff cannot open Settings, so say who can.
 function missingAiKeyMessage() {
@@ -1801,7 +1828,11 @@ function missingAiKeyMessage() {
 
 function getGeminiModel() {
     const shared = getSharedAi();
-    return (shared && shared.geminiModel) || 'gemini-1.5-flash';
+    return (shared && shared.geminiModel) || 'gemini-3.5-flash-lite';
+}
+function getOpenRouterModel() {
+    const shared = getSharedAi();
+    return (shared && shared.openrouterModel) || 'qwen/qwen3.8-flash';
 }
 function getGasUrl()      {
     try {
@@ -1863,6 +1894,7 @@ function refreshSettingsUI() {
     const provider = getAiProvider();
     $('aiProviderSelect').value = provider;
     $('geminiModelSelect').value = getGeminiModel();
+    $('openrouterModelSelect').value = getOpenRouterModel();
     // Key fields are ALWAYS empty: the page holds no keys to show.
     ['geminiKeyInput','openrouterKeyInput','openaiKeyInput','claudeKeyInput','deepseekKeyInput','localCodeInput'].forEach(id => { $(id).value = ''; });
     // Show the address actually in use, so the field is never a blank mystery.
@@ -2012,6 +2044,7 @@ $('settingsOverlay').addEventListener('click', e => { if (e.target === $('settin
 // Provider dropdown → show matching key fields
 $('aiProviderSelect').addEventListener('change', () => { aiSelectTouched = true; showProviderFields($('aiProviderSelect').value); });
 $('geminiModelSelect').addEventListener('change', () => { aiSelectTouched = true; });
+$('openrouterModelSelect').addEventListener('change', () => { aiSelectTouched = true; });
 
 // API-key protection: keys can be PASTED IN but never copied/cut/dragged OUT,
 // and they always stay masked (no reveal button). This stops the key being
@@ -2033,6 +2066,7 @@ $('geminiModelSelect').addEventListener('change', () => { aiSelectTouched = true
 $('saveKeyBtn').addEventListener('click', async () => {
     const provider = $('aiProviderSelect').value;
     const gModel = $('geminiModelSelect').value;
+    const orModel = $('openrouterModelSelect').value;
     const lUrl  = $('localUrlInput').value.trim().replace(/\/+$/, '');
     const gas   = $('gasUrlInput').value.trim();
     const typed = {
@@ -2053,7 +2087,8 @@ $('saveKeyBtn').addEventListener('click', async () => {
     const keys = {};
     Object.keys(typed).forEach(p => { if (typed[p]) keys[p] = typed[p]; });
     const sameEngine = shared && shared.provider === provider
-        && (shared.geminiModel || '') === gModel && (shared.localUrl || DEFAULT_LOCAL_URL) === (lUrl || DEFAULT_LOCAL_URL);
+        && (shared.geminiModel || '') === gModel && (shared.localUrl || DEFAULT_LOCAL_URL) === (lUrl || DEFAULT_LOCAL_URL)
+        && (provider !== 'openrouter' || (shared.openrouterModel || '') === orModel);
     if (sameEngine && !Object.keys(keys).length) {
         status.textContent = '✓ Saved';
         setTimeout(() => { status.textContent = ''; $('settingsOverlay').classList.remove('open'); }, 900);
@@ -2074,6 +2109,7 @@ $('saveKeyBtn').addEventListener('click', async () => {
                 token: getCeoToken(),
                 provider: provider,
                 geminiModel: gModel,
+                openrouterModel: provider === 'openrouter' ? orModel : '',
                 localUrl: lUrl,
                 keys: keys
             })

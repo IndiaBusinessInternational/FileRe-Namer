@@ -1,4 +1,6 @@
-# IBI File Re-Namer v5.99
+# IBI File Re-Namer v6.0
+
+v6.0 (1 Dec 2026): the CEO picks the OpenRouter model (Founder: "Better provide option to be selected manually by me as CEO - test it for a week - Qwen 4 Max model, Claude model, GPT Model and others."). ⚙ Settings ▸ OpenRouter ▸ Model lists Qwen 4 Max, Qwen 3.8 Flash, DeepSeek V4.1 Flash, Claude Haiku / Sonnet / Opus 5.5, GPT-6 Luna, GPT-6.2 Sol, Gemini 3.8 Flash, Grok 4.7 and Mistral Large 4, each with its measured cost per 1,000 pages. The choice is kept on the Drive script (AI_OPENROUTER_MODEL, allow-list only) so every device uses it. Each model gets its own request settings; if it fails, Qwen 3.8 Flash reads the page instead. The scan status names the model. Website and Drive script are both v6.0.
 
 v5.99 (1 Dec 2026): OpenRouter engine (Founder: "Let IBI File-ReNamer also use Open Router"). ⚙ Settings has a new engine, OpenRouter (Qwen); its key is kept on the Drive script (AI_KEY_OPENROUTER) like the others. Models come from Script Property AI_OPENROUTER_MODELS (comma list; default qwen/qwen3.8-flash then deepseek/deepseek-v4.1-flash), one request with OpenRouter's own fallback. Gemini choices updated: 1.5 / 2.0 / 2.5 are retired on our keys, so the list is gemini-3.5-flash-lite and gemini-flash-lite-latest. The badge now shows the real version (it still said v5.95). Website and Drive script are both v5.99.
 
