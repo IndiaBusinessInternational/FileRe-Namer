@@ -1,5 +1,5 @@
 /**
- * IBI File Re-Namer — Google Drive Upload Endpoint  v5.96 (same number as the website)
+ * IBI File Re-Namer — Google Drive Upload Endpoint  v5.99 (same number as the website)
  * Google Apps Script (GAS) Web App
  *
  * ══════════════════════════════════════════════════════════════════════
@@ -7,6 +7,14 @@
  *     Deploy ▸ Manage deployments ▸ (pencil ✏️) ▸ Version: New version ▸ Deploy
  *     Otherwise Google keeps running the OLD code.
  * ══════════════════════════════════════════════════════════════════════
+ *
+ *  WHAT'S NEW IN v5.99 (1 Dec 2026) — OpenRouter engine (Founder: "Let IBI File-ReNamer also use Open Router"):
+ *   • New engine 'openrouter'. Key in Script Property AI_KEY_OPENROUTER (saved from ⚙ Settings).
+ *     ONE request with OpenRouter's own fallback list: Script Property AI_OPENROUTER_MODELS
+ *     (comma list, e.g. "qwen/qwen4-max,qwen/qwen3.8-flash") or, when unset, the default
+ *     qwen/qwen3.8-flash then deepseek/deepseek-v4.1-flash. Reasoning off, 600-token reply.
+ *   • Gemini fallback chain no longer names retired models (1.5 / 2.0 / 2.5 answer 404 on our keys):
+ *     preferred model, then gemini-3.5-flash-lite, then gemini-flash-lite-latest; a busy 503 moves on.
  *
  *  WHAT'S NEW IN v5.5 (6 Oct 2026) — IBI Local reads pages on the 9B model:
  *   • Every IBI Local scan from 16 Sep to 6 Oct failed. The 4B model has run on the
@@ -135,7 +143,7 @@
  */
 
 // ─── CONFIG ────────────────────────────────────────────────────
-const APP_VERSION = '5.96';   // same number as the website's badge — moves with it every release
+const APP_VERSION = '5.99';   // same number as the website's badge — moves with it every release
 const ROOT_FOLDER_NAME = 'IBI Daily Orders';
 const KEEP_DAYS = 30;   // rolling retention: folders older than this many days are auto-deleted
 // ───────────────────────────────────────────────────────────────
@@ -407,12 +415,21 @@ function doGet(e) {
 // PIN is entered. This script asks CEO Auth whether the token is genuine and
 // unexpired (checkToken) — the PIN itself never reaches this project.
 const CEO_AUTH_URL = 'https://script.google.com/macros/s/AKfycbxIW4j7m51JjX6yt38-a1X6XrDRyZp3czMYN8eXECfP9H2twjfrgLaozWCCl843AgWo0g/exec';
-const AI_PROVIDERS = ['gemini', 'openai', 'claude', 'deepseek', 'local'];
+const AI_PROVIDERS = ['gemini', 'openrouter', 'openai', 'claude', 'deepseek', 'local'];
 
 // API keys and the Local AI access code live ONLY here, in Script Properties.
 // No browser ever receives them: readAiConfig reports whether each one is set, and
 // every AI scan runs from this script (aiScan), which adds the key itself.
-const AI_KEY_PROPS = { gemini: 'AI_KEY_GEMINI', openai: 'AI_KEY_OPENAI', claude: 'AI_KEY_CLAUDE', deepseek: 'AI_KEY_DEEPSEEK', local: 'AI_KEY_LOCAL' };
+const AI_KEY_PROPS = { gemini: 'AI_KEY_GEMINI', openrouter: 'AI_KEY_OPENROUTER', openai: 'AI_KEY_OPENAI', claude: 'AI_KEY_CLAUDE', deepseek: 'AI_KEY_DEEPSEEK', local: 'AI_KEY_LOCAL' };
+// v5.99 — OpenRouter models, tried in this order by OpenRouter itself (one request).
+// Script Property AI_OPENROUTER_MODELS (comma list) overrides it without a code change.
+const OPENROUTER_DEFAULT_MODELS = ['qwen/qwen3.8-flash', 'deepseek/deepseek-v4.1-flash'];
+function openRouterModels_() {
+  const raw = String(PropertiesService.getScriptProperties().getProperty('AI_OPENROUTER_MODELS') || '');
+  const list = raw.split(',').map(function (s) { return s.trim(); })
+    .filter(function (s, i, a) { return /^[\w.\-]+\/[\w.\-:]+$/.test(s) && a.indexOf(s) === i; }).slice(0, 3);
+  return list.length ? list : OPENROUTER_DEFAULT_MODELS.slice();
+}
 const DEFAULT_LOCAL_URL = 'https://ai-local.indiabusinessinternational.online';
 // This endpoint is public (its address is in the website), so it will only run the
 // Re-Namer's own two scans, on one image, a limited number of times an hour — nobody
@@ -428,6 +445,7 @@ function readAiConfig() {
   return {
     provider: AI_PROVIDERS.indexOf(provider) > -1 ? provider : '',
     geminiModel: props.getProperty('AI_GEMINI_MODEL') || '',
+    openrouterModels: openRouterModels_(),   // v5.99 — names only, shown in ⚙ Settings
     localUrl: props.getProperty('AI_LOCAL_URL') || '',
     keys: keys,          // true/false only — never the key
     proxy: true,         // AI scans run here (type:'aiScan')
@@ -506,7 +524,8 @@ function aiScan(body) {
   }
   try {
     let text;
-    if (provider === 'openai')        text = aiOpenAiCompatible_('OpenAI', 'https://api.openai.com/v1/chat/completions', key, ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'], prompt, image, {});
+    if (provider === 'openrouter')    text = aiOpenRouter_(key, openRouterModels_(), prompt, image);
+    else if (provider === 'openai')   text = aiOpenAiCompatible_('OpenAI', 'https://api.openai.com/v1/chat/completions', key, ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'], prompt, image, {});
     else if (provider === 'deepseek') text = aiOpenAiCompatible_('DeepSeek', 'https://api.deepseek.com/chat/completions', key, ['deepseek-flash', 'deepseek-v4-pro'], prompt, image, { thinking: { type: 'disabled' } });
     else if (provider === 'claude')   text = aiClaude_(key, prompt, image);
     else if (provider === 'local')    text = aiLocal_(key, props.getProperty('AI_LOCAL_URL') || DEFAULT_LOCAL_URL, prompt, image);
@@ -517,7 +536,7 @@ function aiScan(body) {
   }
 }
 
-const AI_ENGINE_NAMES = { gemini: 'Google Gemini', openai: 'OpenAI', claude: 'Anthropic Claude', deepseek: 'DeepSeek', local: 'IBI Local AI' };
+const AI_ENGINE_NAMES = { gemini: 'Google Gemini', openrouter: 'OpenRouter', openai: 'OpenAI', claude: 'Anthropic Claude', deepseek: 'DeepSeek', local: 'IBI Local AI' };
 
 function aiFetch_(url, headers, payload) {
   const res = UrlFetchApp.fetch(url, {
@@ -535,7 +554,9 @@ function aiErrMsg_(r) {
 
 // Gemini, with the same model fallback the website used.
 function aiGemini_(key, preferred, prompt, image) {
-  const chain = [preferred, 'gemini-1.5-flash', 'gemini-1.5-flash-8b', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash']
+  // v5.99: 1.5 / 2.0 / 2.5 are retired for our keys (404). 3.5 Flash-Lite does not think, so the
+  // 600-token reply is never eaten by thinking (3.6 Flash cut its JSON short on 1 Dec 2026).
+  const chain = [preferred, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
     .filter(function (m, i, a) { return m && a.indexOf(m) === i; });
   let last = '', quota = false;
   for (let i = 0; i < chain.length; i++) {
@@ -548,13 +569,37 @@ function aiGemini_(key, preferred, prompt, image) {
       return String((c && c.content && c.content.parts && c.content.parts[0] && c.content.parts[0].text) || '').trim();
     }
     const msg = String(aiErrMsg_(r));
-    if (r.status === 429 || r.status === 404 || /limit:\s*0|quota|not\s+found|not\s+supported/i.test(msg)) {
+    if (r.status === 429 || r.status === 404 || r.status === 503 || /limit:\s*0|quota|not\s+found|not\s+supported|high demand|overloaded/i.test(msg)) {
       quota = quota || r.status === 429; last = chain[i] + ': ' + msg; continue;
     }
     throw new Error('Gemini ' + r.status + ': ' + msg);
   }
   if (quota) throw new Error('Gemini free-tier quota exhausted on all models. Wait ~1 min and retry, or the CEO can switch engine.');
   throw new Error(last || 'All Gemini models failed.');
+}
+
+// v5.99 — OpenRouter: ONE request; OpenRouter itself moves down the `models` list when a model
+// is down or busy. The reply's `model` names who answered. Reasoning off: this is a reading job.
+function aiOpenRouter_(key, models, prompt, image) {
+  const r = aiFetch_('https://openrouter.ai/api/v1/chat/completions', {
+      Authorization: 'Bearer ' + key,
+      'HTTP-Referer': 'https://renamer.indiabusinessinternational.online',
+      'X-Title': 'IBI File Re-Namer'
+    }, {
+      models: models, temperature: 0, max_tokens: 600, reasoning: { enabled: false },
+      messages: [{ role: 'user', content: [
+        { type: 'text', text: prompt },
+        { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + image } }
+      ] }]
+    });
+  if (r.status === 200 && r.data.choices && r.data.choices[0]) {
+    const text = String((r.data.choices[0].message && r.data.choices[0].message.content) || '').trim();
+    if (text) return text;
+    throw new Error('OpenRouter (' + (r.data.model || models[0]) + ') sent an empty answer.');
+  }
+  const msg = String(aiErrMsg_(r));
+  if (r.status === 402 || /insufficient credits/i.test(msg)) throw new Error('OpenRouter is out of credit — the CEO needs to top it up (openrouter.ai, Credits). ' + msg);
+  throw new Error('OpenRouter ' + r.status + ': ' + msg);
 }
 
 // OpenAI and DeepSeek share the OpenAI request shape.

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>IBI File Re-Namer v5.98</title>
+    <title>IBI File Re-Namer v5.99</title>
     <script src="ibi-share.js" defer data-slot=".top-bar > div"></script>
     <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website">
@@ -1197,7 +1197,7 @@
     <header class="top-bar">
         <!-- The version badge IS the way in to Settings: tap it, enter the CEO PIN.
              Nothing on screen advertises that, which is the point. -->
-        <span class="version-tag" id="versionTag" role="button" tabindex="0" title="v5.95">v5.95</span>
+        <span class="version-tag" id="versionTag" role="button" tabindex="0" title="v5.99">v5.99</span>
         <div style="display:flex;align-items:center;gap:0;">
             <!-- Hidden until the CEO PIN is entered. Kept in the DOM (not removed) so the
                  existing settings code, and the two places that open Settings themselves,
@@ -1416,7 +1416,7 @@
 
     <!-- ============== FOOTER ============== -->
     <footer class="footer">
-        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v5.98</strong>
+        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v5.99</strong>
     </footer>
 
     <!-- ============== GEMINI + GDRIVE SETTINGS MODAL ============== -->
@@ -1438,6 +1438,7 @@
                 <label for="aiProviderSelect">AI Provider</label>
                 <select id="aiProviderSelect">
                     <option value="gemini">Google Gemini</option>
+                    <option value="openrouter">OpenRouter (Qwen)</option>
                     <option value="openai">OpenAI (GPT-4o)</option>
                     <option value="claude">Anthropic Claude</option>
                     <option value="deepseek">DeepSeek</option>
@@ -1458,11 +1459,20 @@
                 <div class="model-row form-field" style="margin-bottom:18px;">
                     <label for="geminiModelSelect">Gemini Model</label>
                     <select id="geminiModelSelect">
-                        <option value="gemini-1.5-flash">gemini-1.5-flash (recommended, free tier)</option>
-                        <option value="gemini-1.5-flash-8b">gemini-1.5-flash-8b (fastest, free tier)</option>
-                        <option value="gemini-2.0-flash">gemini-2.0-flash (needs billing on some keys)</option>
-                        <option value="gemini-1.5-pro">gemini-1.5-pro (accurate, slower)</option>
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (recommended, fast, free tier)</option>
+                        <option value="gemini-flash-lite-latest">gemini-flash-lite-latest (Google's newest Flash-Lite)</option>
                     </select>
+                </div>
+            </div>
+
+            <!-- OpenRouter fields (v5.99) -->
+            <div id="openrouterFields" class="provider-fields" style="display:none;">
+                <div class="form-field" style="margin-bottom:18px;">
+                    <label for="openrouterKeyInput" style="font-size:14px;font-weight:500;">OpenRouter API Key</label>
+                    <div class="api-key-row">
+                        <input type="password" id="openrouterKeyInput" placeholder="sk-or-..." autocomplete="off" spellcheck="false">
+                    </div>
+                    <p class="key-hint" id="openrouterModelsHint">Reads the page with <strong>Qwen</strong> through OpenRouter (vision); if the first model is busy, OpenRouter moves to the next one by itself. Key: <a href="https://openrouter.ai/settings/keys" target="_blank">openrouter.ai</a> (pay-as-you-go credit).</p>
                 </div>
             </div>
 
@@ -1713,7 +1723,7 @@ const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxTI0mUjbZTxcmB
 // Each browser caches the last reply (engine + yes/no per key — no secrets) so it can
 // show state before the network answers.
 const AI_SHARED_STORE = 'ibi_ai_shared';
-const AI_PROVIDER_NAMES = { gemini: 'Google Gemini', openai: 'OpenAI', claude: 'Anthropic Claude', deepseek: 'DeepSeek', local: 'IBI Local AI' };
+const AI_PROVIDER_NAMES = { gemini: 'Google Gemini', openrouter: 'OpenRouter (Qwen)', openai: 'OpenAI', claude: 'Anthropic Claude', deepseek: 'DeepSeek', local: 'IBI Local AI' };
 
 function getSharedAi() {
     try {
@@ -1821,7 +1831,7 @@ function hasAiKey() {
 // saved credential is never sent back to a page, so there is nothing to show.
 function showKeyStates() {
     const shared = getSharedAi();
-    [['gemini','geminiKeyInput'],['openai','openaiKeyInput'],['claude','claudeKeyInput'],['deepseek','deepseekKeyInput'],['local','localCodeInput']].forEach(([p, id]) => {
+    [['gemini','geminiKeyInput'],['openrouter','openrouterKeyInput'],['openai','openaiKeyInput'],['claude','claudeKeyInput'],['deepseek','deepseekKeyInput'],['local','localCodeInput']].forEach(([p, id]) => {
         const input = $(id);
         if (!input) return;
         let tag = document.getElementById(id + 'State');
@@ -1854,7 +1864,7 @@ function refreshSettingsUI() {
     $('aiProviderSelect').value = provider;
     $('geminiModelSelect').value = getGeminiModel();
     // Key fields are ALWAYS empty: the page holds no keys to show.
-    ['geminiKeyInput','openaiKeyInput','claudeKeyInput','deepseekKeyInput','localCodeInput'].forEach(id => { $(id).value = ''; });
+    ['geminiKeyInput','openrouterKeyInput','openaiKeyInput','claudeKeyInput','deepseekKeyInput','localCodeInput'].forEach(id => { $(id).value = ''; });
     // Show the address actually in use, so the field is never a blank mystery.
     $('localUrlInput').value    = getLocalUrl();
     $('gasUrlInput').value      = getGasUrl();
@@ -1869,6 +1879,7 @@ function refreshSettingsUI() {
 // Show only the selected provider's key fields
 function showProviderFields(provider) {
     $('geminiFields').style.display = provider === 'gemini' ? 'block' : 'none';
+    $('openrouterFields').style.display = provider === 'openrouter' ? 'block' : 'none';
     $('openaiFields').style.display = provider === 'openai' ? 'block' : 'none';
     $('claudeFields').style.display = provider === 'claude' ? 'block' : 'none';
     $('deepseekFields').style.display = provider === 'deepseek' ? 'block' : 'none';
@@ -1925,7 +1936,7 @@ function openSettings() {
     // Show the engine actually in force, even if it was switched elsewhere a moment ago.
     refreshSharedAiConfig(true);
     $('settingsOverlay').classList.add('open');
-    ['geminiKeyInput','openaiKeyInput','claudeKeyInput','deepseekKeyInput','localCodeInput'].forEach(id => { $(id).type = 'password'; });
+    ['geminiKeyInput','openrouterKeyInput','openaiKeyInput','claudeKeyInput','deepseekKeyInput','localCodeInput'].forEach(id => { $(id).type = 'password'; });
 }
 
 /**
@@ -2005,7 +2016,7 @@ $('geminiModelSelect').addEventListener('change', () => { aiSelectTouched = true
 // API-key protection: keys can be PASTED IN but never copied/cut/dragged OUT,
 // and they always stay masked (no reveal button). This stops the key being
 // lifted from this app into another app or site.
-['geminiKeyInput','openaiKeyInput','claudeKeyInput','deepseekKeyInput','localCodeInput'].forEach(id => {
+['geminiKeyInput','openrouterKeyInput','openaiKeyInput','claudeKeyInput','deepseekKeyInput','localCodeInput'].forEach(id => {
     const el = $(id);
     if (!el) return;
     el.type = 'password';                              // always masked
@@ -2025,7 +2036,8 @@ $('saveKeyBtn').addEventListener('click', async () => {
     const lUrl  = $('localUrlInput').value.trim().replace(/\/+$/, '');
     const gas   = $('gasUrlInput').value.trim();
     const typed = {
-        gemini: $('geminiKeyInput').value.trim(), openai: $('openaiKeyInput').value.trim(),
+        gemini: $('geminiKeyInput').value.trim(), openrouter: $('openrouterKeyInput').value.trim(),
+        openai: $('openaiKeyInput').value.trim(),
         claude: $('claudeKeyInput').value.trim(), deepseek: $('deepseekKeyInput').value.trim(),
         local: $('localCodeInput').value.trim()
     };

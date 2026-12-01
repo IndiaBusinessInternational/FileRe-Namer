@@ -1,4 +1,6 @@
-# IBI File Re-Namer v5.96
+# IBI File Re-Namer v5.99
+
+v5.99 (1 Dec 2026): OpenRouter engine (Founder: "Let IBI File-ReNamer also use Open Router"). ⚙ Settings has a new engine, OpenRouter (Qwen); its key is kept on the Drive script (AI_KEY_OPENROUTER) like the others. Models come from Script Property AI_OPENROUTER_MODELS (comma list; default qwen/qwen3.8-flash then deepseek/deepseek-v4.1-flash), one request with OpenRouter's own fallback. Gemini choices updated: 1.5 / 2.0 / 2.5 are retired on our keys, so the list is gemini-3.5-flash-lite and gemini-flash-lite-latest. The badge now shows the real version (it still said v5.95). Website and Drive script are both v5.99.
 
 v5.96 (6 Nov 2026): MyStore.in and IndiaMart documents are recognised by name.
 
