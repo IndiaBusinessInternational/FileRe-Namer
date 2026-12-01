@@ -1,4 +1,6 @@
-# IBI File Re-Namer v6.0
+# IBI File Re-Namer v6.1
+
+v6.1 (1 Dec 2026): DeepSeek V4.1 Flash is the default OpenRouter model (Founder 1 Dec 2026: "Use DeepSeek V 4.1 Flash as default model"). It is first in the ⚙ Settings model list; its backup is Qwen 3.8 Flash. Website and Drive script are both v6.1.
 
 v6.0 (1 Dec 2026): the CEO picks the OpenRouter model (Founder: "Better provide option to be selected manually by me as CEO - test it for a week - Qwen 4 Max model, Claude model, GPT Model and others."). ⚙ Settings ▸ OpenRouter ▸ Model lists Qwen 4 Max, Qwen 3.8 Flash, DeepSeek V4.1 Flash, Claude Haiku / Sonnet / Opus 5.5, GPT-6 Luna, GPT-6.2 Sol, Gemini 3.8 Flash, Grok 4.7 and Mistral Large 4, each with its measured cost per 1,000 pages. The choice is kept on the Drive script (AI_OPENROUTER_MODEL, allow-list only) so every device uses it. Each model gets its own request settings; if it fails, Qwen 3.8 Flash reads the page instead. The scan status names the model. Website and Drive script are both v6.0.
 

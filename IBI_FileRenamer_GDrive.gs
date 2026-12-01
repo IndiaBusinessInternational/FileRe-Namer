@@ -1,5 +1,5 @@
 /**
- * IBI File Re-Namer — Google Drive Upload Endpoint  v6.0 (same number as the website)
+ * IBI File Re-Namer — Google Drive Upload Endpoint  v6.1 (same number as the website)
  * Google Apps Script (GAS) Web App
  *
  * ══════════════════════════════════════════════════════════════════════
@@ -7,6 +7,9 @@
  *     Deploy ▸ Manage deployments ▸ (pencil ✏️) ▸ Version: New version ▸ Deploy
  *     Otherwise Google keeps running the OLD code.
  * ══════════════════════════════════════════════════════════════════════
+ *
+ *  WHAT'S NEW IN v6.1 (1 Dec 2026) — DeepSeek V4.1 Flash is the default OpenRouter model (Founder 1 Dec 2026: "Use DeepSeek V 4.1 Flash as default model").
+ *   • When no model is picked, OpenRouter scans use deepseek/deepseek-v4.1-flash, backup Qwen 3.8 Flash.
  *
  *  WHAT'S NEW IN v6.0 (1 Dec 2026) — CEO picks the OpenRouter model (Founder: "Better provide option
  *  to be selected manually by me as CEO - test it for a week - Qwen 4 Max model, Claude model, GPT Model
@@ -155,7 +158,7 @@
  */
 
 // ─── CONFIG ────────────────────────────────────────────────────
-const APP_VERSION = '6.0';   // same number as the website's badge — moves with it every release
+const APP_VERSION = '6.1';   // same number as the website's badge — moves with it every release
 const ROOT_FOLDER_NAME = 'IBI Daily Orders';
 const KEEP_DAYS = 30;   // rolling retention: folders older than this many days are auto-deleted
 // ───────────────────────────────────────────────────────────────
@@ -448,7 +451,7 @@ const OPENROUTER_MODEL_CHOICES = [
   'x-ai/grok-4.7',
   'mistralai/mistral-large-4-0',
 ];
-const OPENROUTER_DEFAULT_MODEL = 'qwen/qwen3.8-flash';
+const OPENROUTER_DEFAULT_MODEL = 'deepseek/deepseek-v4.1-flash';   // v6.1 — CEO default
 function openRouterModel_() {
   const m = String(PropertiesService.getScriptProperties().getProperty('AI_OPENROUTER_MODEL') || '').trim();
   return OPENROUTER_MODEL_CHOICES.indexOf(m) > -1 ? m : OPENROUTER_DEFAULT_MODEL;
