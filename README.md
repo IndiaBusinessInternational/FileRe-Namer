@@ -1,4 +1,6 @@
-# IBI File Re-Namer v6.1
+# IBI File Re-Namer v6.2
+
+v6.2 (14 Dec 2026): Bazaar.in added (first order 13 Dec; not Amazon Bazaar). Its label and invoice are recognised by the order number (L26-PA332623Z-DW0720), the BZR- invoice series and "via Bazaar.in"; names end in Label or Invoice so the two files of one order stay apart. A "Print to PDF" copy of the invoice has no text: keep "Bazaar.in" in its file name or use the AI scan. Website and Drive script are both v6.2.
 
 v6.1 (1 Dec 2026): DeepSeek V4.1 Flash is the default OpenRouter model (Founder 1 Dec 2026: "Use DeepSeek V 4.1 Flash as default model"). It is first in the ⚙ Settings model list; its backup is Qwen 3.8 Flash. Website and Drive script are both v6.1.
 

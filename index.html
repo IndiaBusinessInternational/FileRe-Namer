@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>IBI File Re-Namer v6.1</title>
+    <title>IBI File Re-Namer v6.2</title>
     <script src="ibi-share.js" defer data-slot=".top-bar > div"></script>
     <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website">
@@ -1197,7 +1197,7 @@
     <header class="top-bar">
         <!-- The version badge IS the way in to Settings: tap it, enter the CEO PIN.
              Nothing on screen advertises that, which is the point. -->
-        <span class="version-tag" id="versionTag" role="button" tabindex="0" title="v6.1">v6.1</span>
+        <span class="version-tag" id="versionTag" role="button" tabindex="0" title="v6.2">v6.2</span>
         <div style="display:flex;align-items:center;gap:0;">
             <!-- Hidden until the CEO PIN is entered. Kept in the DOM (not removed) so the
                  existing settings code, and the two places that open Settings themselves,
@@ -1310,6 +1310,7 @@
                                     <option value="IBI Website">IBI Website</option>
                                     <option value="MyStore.in">MyStore.in</option>
                                     <option value="IndiaMart">IndiaMart</option>
+                                    <option value="Bazaar.in">Bazaar.in</option>
                                     <option value="Other">Other</option>
                                 </select>
                             </div>
@@ -1416,7 +1417,7 @@
 
     <!-- ============== FOOTER ============== -->
     <footer class="footer">
-        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v6.1</strong>
+        © 2026 <strong>India Business International</strong> &middot; eCommerce for the World &middot; <strong>v6.2</strong>
     </footer>
 
     <!-- ============== GEMINI + GDRIVE SETTINGS MODAL ============== -->
@@ -2194,7 +2195,7 @@ geminiScanBtn.addEventListener('click', async () => {
         }
         // Platform
         if (r.platform) {
-            const map = { amazon:'Amazon', flipkart:'Flipkart', shopsy:'Shopsy', meesho:'Meesho', shopclues:'ShopClues', jiomart:'JioMart', 'ibi website':'IBI Website', mystore:'MyStore.in', 'mystore.in':'MyStore.in', indiamart:'IndiaMart' };
+            const map = { amazon:'Amazon', flipkart:'Flipkart', shopsy:'Shopsy', meesho:'Meesho', shopclues:'ShopClues', jiomart:'JioMart', 'ibi website':'IBI Website', mystore:'MyStore.in', 'mystore.in':'MyStore.in', indiamart:'IndiaMart', 'bazaar.in':'Bazaar.in', bazaarin:'Bazaar.in' };
             const p = map[String(r.platform).toLowerCase()];
             if (p) { platform.value = p; applied.push(p); }
         }
@@ -2865,6 +2866,10 @@ function extractDate(text) {
         }
     }
 
+    // v6.2: Bazaar.in label prints "Ordered Date: 2026-12-13" (year first)
+    const iso = text.match(/\border(?:ed)?\s+date\s*[:\-]?\s*(20\d{2})-(\d{1,2})-(\d{1,2})\b/i);
+    if (iso) return toIso(+iso[1], +iso[2], +iso[3]);
+
     // PASS 2: Other date labels (Order Date, manifest, etc.)
     const labelPatterns = [
         // Numeric format with explicit labels
@@ -2958,7 +2963,7 @@ function detectPlatform(text, filename) {
     const t = (text || '').toLowerCase();
     const fname = (filename || '').toLowerCase().replace(/\.[^.]+$/, '');
 
-    const scores = { Amazon: 0, Flipkart: 0, Shopsy: 0, Meesho: 0, ShopClues: 0, JioMart: 0, 'IBI Website': 0, 'MyStore.in': 0, IndiaMart: 0 };
+    const scores = { Amazon: 0, Flipkart: 0, Shopsy: 0, Meesho: 0, ShopClues: 0, JioMart: 0, 'IBI Website': 0, 'MyStore.in': 0, IndiaMart: 0, 'Bazaar.in': 0 };
 
     // count helper — case-insensitive, global, capped to avoid runaway scores
     const count = (pattern, cap = 99) => {
@@ -2984,6 +2989,9 @@ function detectPlatform(text, filename) {
     scores['MyStore.in'] += count('hippo\\s+innovations', 2) * 150;
     scores['MyStore.in'] += count('please\\s+record\\s+the\\s+unboxing\\s+video', 2) * 150;
     scores.IndiaMart += count('india\\s*mart', 5) * 120;
+    /* v6.2: Bazaar.in — the full name only, never a bare "Bazaar" (Amazon Bazaar is Amazon). */
+    scores['Bazaar.in'] += count('bazaar\\.in', 5) * 120;
+    if (isBazaarInText(text)) scores['Bazaar.in'] += 240;
     scores.JioMart   += count('jiomart', 5) * 120;
     scores.JioMart   += count('\\bjm[0-9a-f]{16,}\\b') * 100;
     scores.JioMart   += count('\\bs\\d{2}ueo898[a-z0-9]+') * 100;
@@ -3110,7 +3118,8 @@ function detectPlatform(text, filename) {
         { platform: 'JioMart',  re: /jio\s*mart/i,                           weight: 100 },
         { platform: 'IBI Website', re: /(?:^|[^a-z0-9])(?:inv-)?ibi\d{6,}/i,  weight: 120 },
         { platform: 'MyStore.in', re: /my\s*store/i, weight: 100 },
-        { platform: 'IndiaMart', re: /india\s*mart/i, weight: 100 }
+        { platform: 'IndiaMart', re: /india\s*mart/i, weight: 100 },
+        { platform: 'Bazaar.in', re: /bazaar\.in|\bl\d{2}-pa[a-z0-9]{4,}-[a-z0-9]{4,}/i, weight: 130 }
     ];
     for (const p of platformFilePatterns) {
         if (p.re.test(fname)) scores[p.platform] += p.weight;
@@ -3137,7 +3146,7 @@ function detectPlatform(text, filename) {
     //     "ordered through shopsy" (+220), or shopsy filename prefix (+100).
     //   - Meesho and ShopClues remain before Flipkart since they have completely
     //     different infrastructure signals and there's no cross-confusion.
-    const priority = ['JioMart', 'IBI Website', 'MyStore.in', 'IndiaMart', 'Meesho', 'ShopClues', 'Flipkart', 'Shopsy', 'Amazon'];
+    const priority = ['Bazaar.in', 'JioMart', 'IBI Website', 'MyStore.in', 'IndiaMart', 'Meesho', 'ShopClues', 'Flipkart', 'Shopsy', 'Amazon'];
     let winner = null, maxScore = 0;
     for (const p of priority) {
         if (scores[p] > maxScore) {
@@ -4024,6 +4033,50 @@ function detectMultiOrderPages(pageTexts) {
     return orders.length >= 2 ? orders : null;
 }
 
+// =================== BAZAAR.IN ===================
+/* v6.2 (14 Dec 2026). Bazaar.in (a marketplace of its own, NOT Amazon Bazaar) gives the Tax Invoice
+   and the Shipping Label as two files. Order numbers look like L26-PA332623Z-DW0720; the label wraps
+   them after the last hyphen and names no platform in its text (the logo is a picture). */
+function joinBazaarIds(text) {
+    return String(text || '').replace(/\b(L\d{2}-[A-Z]{2}[A-Z0-9]{4,}-)\s+([A-Z0-9]{4,})/gi, '$1$2');
+}
+function isBazaarInText(text) {
+    return /\bL\d{2}-PA[A-Z0-9]{4,}-[A-Z0-9]{4,}/i.test(joinBazaarIds(text)) ||
+        /via\s+bazaar\.in|baza\s?ar\s+internet\s+commerce|\bBZR-\d{2}-\d{4}-\d{4,}/i.test(String(text || ''));
+}
+/** Title and ordered qty from a Bazaar.in label or invoice. '' / 0 when not found. */
+function bazaarFacts(text) {
+    const t = joinBazaarIds(text).replace(/\s+/g, ' ').replace(/×/g, 'x');
+    let title = '', qty = 0, m;
+    // label: "SKU Description QTY Amount <SKU> <title> <qty> <amount> Total Amount"
+    m = t.match(/\bSKU\s+Description\s+QTY\s+Amount\s+\S+\s+(.+?)\s+(\d{1,4})\s+\d[\d,]*\.\d{1,2}\s+Total\s+Amount/i);
+    if (m) { title = m[1]; qty = parseInt(m[2], 10); }
+    else {
+        // invoice: "… TAXABLE (₹) <title> <HSN> <GST>% <qty> <taxable>"
+        m = t.match(/T\s?A\s?X\s?A\s?B\s?L\s?E\s*\([^)]{0,4}\)\s+(.+?)\s+\d{2,8}\s+\d{1,2}\s?%\s+(\d{1,4})\s+\d[\d,]*\.\d{2}/i);
+        if (m) { title = m[1]; qty = parseInt(m[2], 10); }
+    }
+    return { title: title.trim(), qty: qty > 0 ? qty : 0 };
+}
+/** Name + ordered qty for a Bazaar.in file, built the same way as other platforms' names. */
+function bazaarProduct(text) {
+    const f = bazaarFacts(text);
+    if (!f.title) return null;
+    let product = shortenProductName(f.title, f.title);
+    const pack = f.title.match(/\b(\d{1,3})\s*Qty\b/i);          // "2 Qty" listing = pack, keep it
+    if (pack && parseInt(pack[1], 10) >= 2 && !/\bQty\b/i.test(product)) product += ' ' + pack[1] + ' Qty';
+    return { product: product, qty: f.qty || 1 };
+}
+
+/** Bazaar.in gives two files for one order: keep them apart like MyStore's (suffix Invoice / Label). */
+function bazaarApply(doc, order, text, fileName) {
+    const isInvoice = /tax[\s_\-]*invoice/i.test(String(text || '') + ' ' + String(fileName || ''));
+    const kind = isInvoice ? 'Invoice' : (String(text || '').trim().length > 40 || /label/i.test(fileName || '') ? 'Label' : '');
+    doc.suffix = kind;
+    if (order && order.orderNo && kind === 'Label') order.orderNo += ' Label';
+    return kind;
+}
+
 // =================== PDF PROCESSING ===================
 
 /* Every glyph the page DRAWS, including anything the page box crops away.
@@ -4147,6 +4200,8 @@ async function processFile(file) {
             if (colorVariant && !detectedProduct.toLowerCase().includes(colorVariant.toLowerCase())) {
                 detectedProduct = detectedProduct + ' - ' + colorVariant;
             }
+            const bz = (detectedPlatform === 'Bazaar.in') ? bazaarProduct(text) : null;
+            if (bz) { detectedProduct = bz.product; detectedQty = bz.qty; }
         }
 
         // Who this order belongs to — drives the same-day "2nd Order" numbering.
@@ -4162,6 +4217,9 @@ async function processFile(file) {
             detectedProduct = msDoc.product;      // '' on a picture label: the product is only in the picture
             detectedQty = msDoc.qty;
             state.msKind = facts.kind;
+        }
+        if (detectedPlatform === 'Bazaar.in' && detectedType !== 'manifest' && !state.isMultiOrder) {
+            state.msKind = bazaarApply({}, state.order, text, file.name);
         }
         state.fileHash = await computeFileHash(cloneBuffer.slice(0));
         state.ordinal = 1;
@@ -4231,7 +4289,7 @@ async function processFile(file) {
                         }
                         // Apply AI-detected platform (only if text detection was uncertain)
                         if (result.platform && !platform.value) {
-                            const map = { meesho: 'Meesho', amazon: 'Amazon', flipkart: 'Flipkart', shopsy: 'Shopsy', shopclues: 'ShopClues', jiomart: 'JioMart', 'ibi website': 'IBI Website', mystore: 'MyStore.in', 'mystore.in': 'MyStore.in', indiamart: 'IndiaMart' };
+                            const map = { meesho: 'Meesho', amazon: 'Amazon', flipkart: 'Flipkart', shopsy: 'Shopsy', shopclues: 'ShopClues', jiomart: 'JioMart', 'ibi website': 'IBI Website', mystore: 'MyStore.in', 'mystore.in': 'MyStore.in', indiamart: 'IndiaMart', 'bazaar.in': 'Bazaar.in', bazaarin: 'Bazaar.in' };
                             const p = map[result.platform.toLowerCase()];
                             if (p) platform.value = p;
                         }
@@ -4395,6 +4453,7 @@ const ORDER_NO_PATTERNS = [
     /\b(OD\d{15,25})\b/i,                                             // Flipkart / Shopsy
     /\b(\d{3}-\d{7}-\d{7})\b/,                                        // Amazon
     /\b(OID\d{6,})\b/,                                                // MyStore.in (ONDC) - v5.98
+    /\b(L\d{2}-PA[A-Z0-9]{4,}-[A-Z0-9]{4,})\b/,                        // Bazaar.in - v6.2
     /\border\s+(?:no\.?|number|id)\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-\/]{5,30})\b/i,  // generic labelled
     /\binvoice\s+no\.?\s*[:\-]?\s*([A-Za-z0-9][\w\-\/]{4,30})\b/i     // last resort: invoice number
 ];
@@ -4414,7 +4473,7 @@ function looksLikeOrderNo(v) {
 }
 
 function extractOrderNo(text) {
-    const t = String(text || '');
+    const t = joinBazaarIds(text);
     for (const re of ORDER_NO_PATTERNS) {
         const m = t.match(re);
         if (m && m[1] && looksLikeOrderNo(m[1])) return m[1].trim();
@@ -4640,7 +4699,7 @@ function formDoc() {
         orders:       orderCount.value,
         invoiceDate:  invoiceDate.value,
         pickupDate:   pickupDate.value,
-        suffix:       (platform.value === 'MyStore.in' && state.msKind) || ''
+        suffix:       ((platform.value === 'MyStore.in' || platform.value === 'Bazaar.in') && state.msKind) || ''
     };
 }
 
@@ -4983,6 +5042,8 @@ async function analyzeFile(file, index) {
             qty = detectQuantity(fullText);
             const cv = extractColorVariant(fullText);
             if (cv && !product.toLowerCase().includes(cv.toLowerCase())) product = product + ' - ' + cv;
+            const bz = (detectPlatform(fullText, file.name) === 'Bazaar.in') ? bazaarProduct(fullText) : null;
+            if (bz) { product = bz.product; qty = bz.qty; }
         }
 
         item.doc = {
@@ -4999,6 +5060,9 @@ async function analyzeFile(file, index) {
         if (item.doc.platform === 'MyStore.in' && docType !== 'manifest' && !isMulti) {
             item.ms = myStoreFacts(fullText, file.name);
             myStoreApply(item.doc, item.order, item.ms, fullText);
+        }
+        if (item.doc.platform === 'Bazaar.in' && docType !== 'manifest' && !isMulti) {
+            bazaarApply(item.doc, item.order, fullText, file.name);
         }
         item.fileHash = await computeFileHash(clone.slice(0));
         item.base     = baseNameFrom(item.doc);
